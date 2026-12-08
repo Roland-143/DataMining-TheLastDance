@@ -1,0 +1,8 @@
+metric,before,after,rule,evidence,notes
+rows,TBD,TBD,Reconcile every input row,,
+missing_cells,TBD,TBD,Reject missing required fields,,
+invalid_rows,TBD,TBD,Reject values outside documented constraints,,
+exact_duplicate_rows,TBD,TBD,Keep first identical record,,
+inconsistent_rows,TBD,TBD,Trim and standardize or reject,,
+price_outliers_flagged,TBD,TBD,Review using IQR; retain plausible extremes,,
+quality_score_pct,TBD,TBD,100 * valid distinct rows / input rows in that stage,,
