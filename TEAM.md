@@ -1,6 +1,6 @@
 # Team 1 — proposed ownership
 
-Based on the prior team roster. Confirm assignments and GitHub usernames at the next meeting; these are proposed responsibilities, not completed contributions.
+Confirm assignments and GitHub usernames at the next meeting. These are proposed responsibilities, not completed contributions.
 
 | Contributor | Proposed primary task | Branch | Acceptance evidence |
 | --- | --- | --- | --- |
@@ -26,4 +26,4 @@ Based on the prior team roster. Confirm assignments and GitHub usernames at the 
 | --- | --- | --- | --- | --- |
 | TBD | TBD | TBD | TBD | TBD |
 
-Every contributor should be able to explain their own work, the fact grain, the ETL flow and one OLAP operation.
+Every contributor should be able to explain their own work, the fact grain, the ETL flow, and one OLAP operation.

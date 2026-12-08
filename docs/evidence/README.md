@@ -1,6 +1,8 @@
 # Evidence index
 
-Save actual screenshots or text outputs here (no credentials). Suggested filenames:
+Save actual screenshots or text outputs here. Do not include credentials or sensitive connection details.
+
+Suggested filenames:
 
 - `01_linux_versions.png`
 - `02_postgresql_connector.png`
@@ -14,4 +16,4 @@ Save actual screenshots or text outputs here (no credentials). Suggested filenam
 - `11_tableau_dashboard.png`
 - `12_clean_machine_reproduction.md`
 
-Record date, contributor and relevant command/workflow step with each artifact.
+Record the date, contributor, and relevant command or workflow step with each artifact.

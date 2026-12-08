@@ -40,6 +40,7 @@ flowchart LR
 | `knime/` | Node-by-node workflow blueprint; exported `.knwf` goes here |
 | `tableau/` | Four chart specifications and dashboard plan |
 | `docs/` | Setup, schema, quality rules, requirements and evidence |
+| `scripts/` | Fast repository structure and documentation checks |
 | `tests/` | PostgreSQL smoke test and rerun test instructions |
 | `report/` | Report outline following course writing format |
 | `presentation/` | Slide plan and figure folder |
