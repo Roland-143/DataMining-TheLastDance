@@ -1,0 +1,955 @@
+CS469 — DATA MINING: THE LAST DANCE
+KING COUNTY HOUSING DATA WAREHOUSE
+TEAM 1 | FALL 2026 | PURDUE UNIVERSITY NORTHWEST
+TEAM EXECUTION GUIDE — SHARE THIS ENTIRE FILE WITH ALL FOUR MEMBERS
+======================================================================
+
+PURPOSE
+Finish the end-to-end warehouse assignment efficiently using the existing
+DataMining-TheLastDance repository. Do not start a new repository, rebuild
+previous regression models, or switch datasets. Each person owns one workstream
+and provides evidence, report paragraphs, and slides for that workstream.
+
+Basis: supplied repository snapshot DataMining-TheLastDance-main.zip,
+commit 0bc22f78c7b12c7227355afe13f8b02255d64c02 (Dec. 8, 2026).
+Assignments below follow TEAM.md. Time blocks are suggested work-session
+budgets, NOT promises or professor deadlines. Confirm ownership at the team
+meeting. All commands assume Ubuntu Bash unless otherwise stated. Replace
+repository URL, local paths and passwords as needed.
+
+======================================================================
+0. READ FIRST: CURRENT STATE AND FASTEST ROUTE TO COMPLETION
+======================================================================
+
+ALREADY AVAILABLE IN THE SNAPSHOT
+  [x] Original CSV: data/raw/kc_house_data.csv (21,613 rows; 21 columns)
+  [x] Seven starter SQL files, including staging, snowflake, cube and loading
+  [x] Smoke test, repository checker, and documentation templates
+  [x] KNIME and Tableau implementation guides
+  [x] presentation/figures/before-cleaning-stats.png: shows an executed
+      PostgreSQL Connector -> DB Table Selector -> DB Reader and statistics.
+      It is useful preliminary evidence, not proof of the final ETL. Its ID
+      and ZIP columns are numeric; final raw staging must retain them as text.
+
+NOT YET PRESENT / NOT PROVEN BY THIS SNAPSHOT
+  [ ] SQL execution against the project database (starter scripts only)
+  [ ] Complete executed KNIME ETL and exported .knwf
+  [ ] Before/after scorecard with actual values and evidence
+  [ ] Loaded warehouse, cube, five OLAP outputs and two successful ETL runs
+  [ ] Tableau workbook, four charts, dashboard and findings
+  [ ] Clean Linux reproduction, completed report, PDF slides and team video
+
+Independent snapshot checks performed for this guide:
+  Repository checker: PASS (30 required files, 6 required directories).
+  Raw data record count: 21,613 (21,614 physical lines including header).
+  Source columns: 21. Distinct property IDs: 21,436.
+  Empty/blank cells: 0. Exact duplicate source rows: 0.
+  Additional records sharing a property ID: 177. Do NOT delete these by ID.
+  Sale dates: 2014-05-02 through 2015-05-27.
+  SHA-256: d0875baa0251b21d4bdc9d2ae940a4fe0bb6009824f23dd0e2a5b2bf04557b7e
+  Raw sale price sum: $11,672,925,008.
+
+IMPORTANT ACTUAL DATA ISSUE — ADDRESS EARLY
+  Under the current sql/01_staging.sql constraints, 18 distinct source rows
+  have chronology problems: 12 construction years after the sale year, and
+  6 nonzero renovation years after sale or otherwise outside the allowed
+  range. Reject with explicit reasons unless the team adopts and documents a
+  defensible alternative policy. Do NOT silently change a year to force it to
+  pass. The dataset contains historical property attributes that may have been
+  recorded after a sale; the starter treats chronology as a hard rule.
+  These counts were independently checked on the supplied CSV, not measured
+  by an executed KNIME workflow. See Section 4 for expected validation targets.
+
+REPOSITORY DOCUMENTATION MISMATCH
+  The CSV is already included in this snapshot. SOURCE_NOTES.md and START_HERE.md
+  still describe an unbundled/ignored CSV. The actual .gitignore no longer has
+  rules excluding raw or processed CSVs. Nick must decide and document whether
+  to keep the verified licensed source file tracked (verify provenance/license)
+  or remove it from tracking and give acquisition instructions. Never change
+  the raw contents. Generated exports may be shared directly or deliberately
+  tracked after review; add ignore rules for generated files if appropriate.
+  Adding a .gitignore entry alone does not untrack an already committed file.
+
+FAST PARALLEL PLAN
+  Nick Steltzner    feature/integration  Environment, integration, final QA,
+                                        report, slides and recording
+  Motasem Amereh    feature/knime-etl    All KNIME ETL, data quality and rejects
+  Daniel Briseno    feature/warehouse   PostgreSQL schema, cube, OLAP, SQL tests
+  Monish Gasikanti  feature/tableau     Tableau charts, dashboard and findings
+
+  SESSION 1 — Everyone begins together (suggested 30–60 minutes):
+    Nick and Daniel agree on DB setup and schema contract. Daniel tests SQL on
+    a disposable database. Motasem builds raw extraction and profiling. Monish
+    prepares Tableau and builds chart layouts from the data dictionary.
+  SESSION 2 — Work in parallel (suggested 2–4 hours):
+    Motasem implements validation, rejects, flags, and writes. Daniel resolves
+    SQL issues, tests the loader, prepares OLAP and export instructions. Nick
+    starts the report and captures setup evidence. Monish prepares workbook.
+  SESSION 3 — Integration (suggested 1–2 hours, dependent on earlier results):
+    Daniel and Motasem run the real ETL together. Verify reconciliation and
+    rerun. Produce canonical warehouse detail CSV. Monish connects to final
+    detail, completes charts and reports measured findings. Nick assembles QA.
+  SESSION 4 — Finalization: merge, reproduce on another Linux environment,
+    complete report/slides, record all four presenters, check the three files.
+  If a milestone fails, report the exact error and owner, and continue on
+  independent tasks. Do not label synthetic or preliminary work as final.
+
+CRITICAL PATH
+  Working database + agreed table schema -> complete KNIME accepted/rejected
+  staging -> CALL dw.load_snapshot() -> reconciliation -> warehouse detail
+  export -> final Tableau charts -> report, slides, video.
+
+======================================================================
+1. EVERYONE: GITHUB, COLLABORATION AND EVIDENCE RULES
+======================================================================
+
+1. Clone the actual GitHub repository using the Code -> HTTPS URL. Do not
+   invent the owner or reinitialize an already-cloned repository.
+
+   git clone <ACTUAL_GITHUB_HTTPS_URL>
+   cd DataMining-TheLastDance
+   git switch main
+   git pull --ff-only origin main
+   git switch -c <YOUR_BRANCH_FROM_SECTION_0>
+
+   If already cloned, skip clone. If the branch already exists, use
+   git switch <YOUR_BRANCH> rather than -c.
+
+2. Read README.md, TEAM.md, CONTRIBUTING.md, docs/REQUIREMENTS.md and your
+   workstream's README. Open one issue for each distinct task. Include a
+   definition of done and required screenshots/files.
+
+3. Work in feature branches. Only one person edits the KNIME binary workflow;
+   only one edits the Tableau workbook. Coordinate SQL schema changes before
+   anyone writes to the tables. Do not run two refreshes against one database.
+   Use local databases for development; one agreed database for the final run.
+
+4. Save evidence while working. Keep readable PNGs or TXT command outputs in
+   docs/evidence/ and final chart images in presentation/figures/. Add dates,
+   tool versions, task owner and commands to a short evidence index. Crop or
+   redact passwords and connection secrets; never commit stored credentials.
+
+5. Before requesting merge:
+   python3 scripts/check_repository.py
+   git status --short
+   git diff --stat
+   git add <SPECIFIC_FILES_YOU_CHANGED>
+   git diff --cached --stat
+   git commit -m "Describe the actual completed task"
+   git push -u origin <YOUR_BRANCH>
+   Open a pull request to main, link issue, attach evidence, request review.
+   Avoid force pushes, accidental large files and committing VM/workspace data.
+   After review, merge and update remaining branches from main.
+
+6. Each member sends Nick: a short description of completed steps, actual
+   results and limitations, 2–4 evidence screenshots (more if required),
+   explanatory report text (roughly 2–4 paragraphs per major topic), and
+   2–3 slide-ready bullets per assigned slide. Document ACTUAL contributions.
+   Attend and record at least the required virtual and in-person team meetings.
+
+======================================================================
+2. NICK STELTZNER — ENVIRONMENT, INTEGRATION, REPORT & PRESENTATION
+   Branch: feature/integration
+======================================================================
+
+OBJECTIVE: Make sure every component works together on Linux, preserve the
+existing database, coordinate work, collect evidence and finish submissions.
+
+A. ENVIRONMENT SETUP (START IMMEDIATELY)
+   Existing Ubuntu VM and PostgreSQL/KNIME installations may be reused. Record
+   actual versions; previous project used PostgreSQL 16 and KNIME appears to
+   be 5.12.1, but verify rather than assuming.
+
+   sudo apt update
+   sudo apt install -y postgresql postgresql-client git python3
+   sudo systemctl enable --now postgresql
+   pg_isready -h localhost -p 5432
+   lsb_release -ds
+   psql --version
+   sudo -u postgres psql -c 'SELECT version();'
+   sudo -u postgres psql -c '\du'
+   sudo -u postgres psql -c '\l'
+
+   If mldm_user and king_county already exist, do NOT create/drop them again.
+   If a new machine needs them, use sudo -u postgres psql and type:
+      CREATE ROLE mldm_user LOGIN;
+      \password mldm_user
+      CREATE DATABASE king_county OWNER mldm_user;
+      \q
+   Run only missing CREATE statements; passwords are entered interactively.
+   If schema creation is denied, ask the DB owner/admin to grant CREATE on
+   DATABASE king_county to mldm_user. Do not give the project user superuser.
+
+   psql -h localhost -U mldm_user -d king_county
+      SELECT current_database(), current_user;
+      \dn
+      \dt public.*
+      -- If it exists, check previous import (do not overwrite):
+      SELECT COUNT(*) FROM public.house_sales_raw;
+      \q
+
+   From repository root:
+      wc -l data/raw/kc_house_data.csv
+      sha256sum data/raw/kc_house_data.csv
+      python3 scripts/check_repository.py
+
+   Start KNIME if necessary:
+      find ~/Downloads -type f -name knime -executable
+      # Launch the executable using the actual returned full path.
+   Choose a local workspace outside the Git repository. In Help -> About,
+   record KNIME version. Install missing Statistics/Data Explorer or other
+   extensions if required; record them in docs/SETUP_LINUX.md.
+   Create a workflow (or import Motasem's when available), PostgreSQL Connector
+   hostname localhost, port 5432, database king_county, user mldm_user.
+   Use DB Query Reader with SELECT current_database(), current_user, version();
+   Execute and capture success with credentials hidden.
+   If Tableau is on another machine, do NOT assume localhost points to the VM.
+   The default final handoff is a CSV export from the warehouse (Section 5).
+
+B. COORDINATE INTEGRATION
+   1. Daniel owns schema changes and supplies tested SQL before staging writes.
+   2. Motasem owns the entire KNIME file; avoid duplicate parallel workflows.
+   3. Confirm strict chronology policy; review flagged rows before final run.
+   4. Record the source checksum and compare each member's local CSV.
+   5. Ask for evidence, not just a status message. Capture virtual/in-person
+      meetings in TEAM.md and actual tasks in docs/REQUIREMENTS.md.
+   6. When Daniel's schema is agreed, execute in a project-owned database from
+      repo root (use correct database if testing another):
+
+      for f in sql/01_staging.sql sql/02_snowflake.sql sql/03_cube.sql sql/04_load.sql; do
+        psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -f "$f" || break
+      done
+
+      STOP if any command fails; fix with Daniel. Existing public table is
+      separate. CREATE IF NOT EXISTS cannot migrate outdated table definitions.
+      Use a fresh disposable database rather than dropping unknown tables.
+      Do not call the load procedure until both KNIME staging writes complete.
+
+C. FINAL INTEGRATION AND REPRODUCTION
+   - Have Motasem execute the whole workflow; record source rows, accepted,
+     rejected, fact rows, cube total and actual reject reasons.
+   - Save the first reconciliation and quality SQL outputs (Section 4).
+   - Reset/re-execute the whole workflow, including staging reset. Save second
+     reconciliation. Check counts, total price, cube and no duplicate facts.
+   - Run python3 scripts/check_repository.py; it is a structure check only.
+   - On a separate clean Linux VM/environment, clone merged repository, install
+     PostgreSQL and KNIME per setup guide, create fresh project DB and apply
+     SQL 01–04, import .knwf, set local CSV path and credentials, execute all,
+     and compare results. A new database on the original machine is a useful
+     intermediate test, not proof of clean-machine reproducibility.
+   - Document the actual reproduction steps and any blockers. Do not claim
+     clean-machine verification if it was not performed.
+
+D. REPORT — START WHILE OTHERS BUILD
+   Use report/REPORT_OUTLINE.md, professor's supplied writing format, and
+   previous team reports as structure. Create a shared editable report; assign
+   each member the sections below. Use headings, captions, page numbering,
+   automatic TOC/table of tables/table of figures. Cover page must include team
+   number, course, university, actual submission date, GitHub URL, names,
+   emails/class IDs as required and actual detailed contributions.
+
+   I. Introduction: goal, research questions, historical housing context.
+   II. Overview & Requirements: architecture, workflow, team responsibilities.
+   III. Environment Preparation: Ubuntu, PostgreSQL, KNIME versions; connector
+       setup, working query, steps to reproduce. (Nick)
+   IV. Data Source, Profiling & Preparation: provenance, raw staging, before/
+       after checks, 18 chronology issues if confirmed, treatment and scorecard.
+       (Motasem, with Daniel's SQL checks)
+   V. ETL Workflow: executed workflow screenshot, nodes, conversions, derived
+       fields, rejects, dimension-first load, surrogate keys, reconciliation.
+       (Motasem + Daniel)
+   VI. Snowflake Schema & Data Cube: ERD, grain, time hierarchy, fact measures,
+       cube masks, all five OLAP operations with outputs. (Daniel)
+   VII. Tableau Visualization & Findings: four actual charts, one finding per
+       chart, dashboard and filter demo. (Monish)
+   VIII. Engineering & Collaboration: branches/PRs, meetings, reproducibility,
+       tests, two runs. (Nick + Daniel)
+   IX. Discussion & Limitations: actual issues/resolutions, partial months,
+       chronology policy, plausible outliers, snapshot replacement tradeoffs.
+   X. Conclusion: actual measured results, answers to research questions.
+   Abstract (write last), Acknowledgements, References, Appendix.
+   Include original dataset provenance/license (verify), official tool docs
+   actually used, and source for any external material. No fake findings.
+
+E. PRESENTATION AND VIDEO
+   Follow presentation/PRESENTATION_OUTLINE.md (12 slides proposed):
+     Nick: slides 1–4 (title, dataset, versions, architecture); 9 (reconciliation
+           with Daniel); 12 (limitations, contributions, conclusion).
+     Motasem: slides 5–6 (quality, actual workflow).
+     Daniel: slides 7–8 (snowflake, cube/OLAP) and support slide 9.
+     Monish: slides 10–11 (charts, dashboard/filter interaction).
+   All four must speak; use real screenshots and actual results. If slides 8
+   or 10 are crowded, split them. Confirm duration with professor; do not
+   assume a time limit from previous projects. Rehearse and record with all
+   contributors (e.g., Teams/Zoom or a screen recording of a group session).
+   Check audio, readable visuals and file playback. Export report and slides
+   to separate PDFs. Submit exactly the three individual files requested.
+
+NICK'S DEFINITION OF DONE
+  [ ] Working Linux DB + KNIME, versions and connector proof documented.
+  [ ] Clean-machine reproduction or honestly reported limitation.
+  [ ] Source notes/.gitignore decision documented; no committed secrets.
+  [ ] GitHub reviewed and merged; actual team/meeting and requirement tracker.
+  [ ] Final report, PowerPoint PDF, video checked and submitted.
+
+======================================================================
+3. DANIEL BRISENO — SNOWFLAKE, DATA CUBE, OLAP AND SQL TESTING
+   Branch: feature/warehouse
+======================================================================
+
+OBJECTIVE: Deliver a tested PostgreSQL warehouse contract so KNIME can load
+it reliably. Begin before waiting for Motasem's real ETL.
+
+A. INSPECT AND TEST EXISTING SCRIPTS
+   Read sql/README.md, docs/SCHEMA_DESIGN.md, sql/01_staging.sql through
+   sql/07_reconciliation.sql, tests/smoke_test.sql. Do not rewrite everything.
+   Ask Nick to create a disposable test DB (if role exists):
+      sudo -u postgres createdb -O mldm_user king_county_test
+   If already exists, use a known disposable database; do not drop anyone's DB.
+   From repo root:
+      for f in sql/01_staging.sql sql/02_snowflake.sql sql/03_cube.sql sql/04_load.sql; do
+        psql -X -h localhost -U mldm_user -d king_county_test -v ON_ERROR_STOP=1 -f "$f" || break
+      done
+      psql -X -h localhost -U mldm_user -d king_county_test -v ON_ERROR_STOP=1 -f tests/smoke_test.sql
+   Expected: NOTICE: smoke test passed, followed by ROLLBACK.
+   The synthetic smoke test loads two sales of one property, rejects one
+   invalid row, calls the loader twice, tests fact/cube totals and rolls back.
+   This is NOT a real dataset load. If it fails, fix the root cause and rerun.
+   Capture output with exit status. Never run a destructive test in an active
+   shared refresh. Keep schema script execution ordered 01 -> 02 -> 03 -> 04.
+
+B. VERIFY THE SCHEMA CONTRACT AND ERD
+   In psql (test database):
+      \dt staging.*
+      \dt dw.*
+      \d staging.house_sales_raw
+      \d staging.house_sales_clean
+      \d staging.house_sales_rejected
+      \d dw.fact_sales
+      \d+ dw.v_sales_detail
+      \dm dw.*
+   Use Mermaid ERD in docs/SCHEMA_DESIGN.md or draw an equivalent diagram.
+   Show relationships, PKs, FKs, unique constraints and grain. The design is:
+      dw.dim_year (year_key) -> dw.dim_month (month_key, year_key)
+        -> dw.dim_date (date_key, month_key) -> dw.fact_sales (date_key FK)
+      dw.dim_location (location_key) -> fact_sales (location_key FK)
+      dw.dim_property_profile (profile_key) -> fact_sales (profile_key FK)
+   Each fact is one accepted original sale (source_row UNIQUE), not one house.
+   Time, location and property profile are the three direct dimensions; time
+   normalizes day -> month -> year. No unsupported ZIP-to-city assumption.
+   SQL identity columns generate surrogate keys; property_id is source text,
+   not unique. Profile is the observed property attributes at sale time.
+   Measures: COUNT(*) sales, SUM(price) transaction volume, AVG(price), and
+   price per sqft. Total price is not profit. Explain weighted vs unweighted
+   price per sqft. Do not average averages across different size groups.
+
+C. REVIEW LOAD PROCEDURE AND QUALITY CHECKS
+   - staging.reset_snapshot() clears only staging tables, not public data.
+   - dw.load_snapshot() locks the staging inputs, checks raw = accepted +
+     rejected and nonoverlap, truncates warehouse snapshot (with identities
+     restarted), loads dimensions in dependency order, joins business values
+     to surrogate keys, inserts facts, checks fact count, refreshes cube.
+   - Load is an atomic warehouse refresh; the staging reset/writes themselves
+     are separate steps. If staging fails, do not report a new warehouse load.
+   - Full rebuild is rerunnable for the same fixed input; keys can change on
+     another input, so external clients must not assume stable surrogate IDs.
+   - Verify staging rejects contain exactly one reason row per excluded key;
+     accepted and rejected each reference a raw key. Keep strict DDL checks
+     aligned with KNIME. Confirm with Nick before changing any constraint.
+   - Expand sql/05_quality_checks.sql if useful to cover all hard checks and
+     before/after inconsistencies, not only missing/duplicates. Example (run
+     only after verifying raw values parse; robust checks must handle malformed
+     strings before casting):
+
+     SELECT source_row, id, "date", yr_built, yr_renovated
+     FROM staging.house_sales_raw
+     WHERE yr_built::integer > left("date",4)::integer
+        OR (yr_renovated::integer <> 0 AND
+            (yr_renovated::integer < yr_built::integer OR
+             yr_renovated::integer > left("date",4)::integer))
+     ORDER BY source_row;
+
+   Expected 18 on this input under current strict rules. Preserve reasons.
+   Review raw/clean comparison and derived measure on warehouse detail.
+
+D. AFTER MOTASEM'S REAL RUN: VERIFY WAREHOUSE
+   The final ETL should execute CALL dw.load_snapshot() from KNIME. Use psql
+   for independent verification; manual call is only useful for debugging
+   after staging is complete, not as a replacement for the required workflow.
+
+   psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -f sql/07_reconciliation.sql
+   psql -X -h localhost -U mldm_user -d king_county
+      SELECT COUNT(*) FROM dw.fact_sales;
+      SELECT COUNT(*) FROM dw.v_sales_detail;
+      SELECT SUM(price) FROM dw.fact_sales;
+      SELECT 'year' AS dim, COUNT(*) FROM dw.dim_year UNION ALL
+      SELECT 'month',COUNT(*) FROM dw.dim_month UNION ALL
+      SELECT 'date',COUNT(*) FROM dw.dim_date UNION ALL
+      SELECT 'location',COUNT(*) FROM dw.dim_location UNION ALL
+      SELECT 'profile',COUNT(*) FROM dw.dim_property_profile;
+      SELECT COUNT(*) AS orphan_facts FROM dw.fact_sales f
+      LEFT JOIN dw.dim_date d USING (date_key)
+      LEFT JOIN dw.dim_location l USING (location_key)
+      LEFT JOIN dw.dim_property_profile p USING (profile_key)
+      WHERE d.date_key IS NULL OR l.location_key IS NULL OR p.profile_key IS NULL;
+      SELECT grouping_mask, COUNT(*) AS cube_rows, SUM(sale_count) AS sales
+      FROM dw.mv_sales_cube GROUP BY grouping_mask ORDER BY grouping_mask;
+      \q
+   Expected if strict rules unchanged: 21,595 facts and detail rows; sum
+   $11,663,511,202; dimension counts year 2, month 13, date 372, location 70,
+   profile 11,539 (independent source calculations). Each mask's sales sum
+   should equal the fact count; orphan_facts = 0. Investigate differences.
+   The materialized cube uses CUBE(calendar_year, zipcode, grade). There are
+   8 grouping sets, with masks 0–7 (detail mask 0, grand total mask 7). Select
+   one grouping level to avoid double-counting. Before first refresh, querying
+   the unpopulated materialized view will fail; after load it must be usable.
+
+E. DEMONSTRATE ALL FIVE OLAP OPERATIONS (REQUIRED)
+   Run from repository root AFTER final load:
+      psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -a -f sql/06_olap.sql > docs/evidence/10_cube_and_olap.txt
+   Check command exit status and output. Add concise, readable figure/table
+   excerpts to the report and slides, plus the full text to the repository.
+   The file already contains these queries. For each, show the SQL, actual
+   output (not a mock), explanation and interpretation:
+     Roll-up: aggregate sale count/average price by calendar_year; explain
+              days/months grouped to year using normalized time dimensions.
+     Drill-down: year -> month -> daily rows for October 2014. Compare a year
+                 total with its component months or a month with days.
+     Slice: filter cube detail to calendar_year = 2014; retain ZIP and grade.
+     Dice: year IN (2014,2015), ZIP IN ('98004','98103','98115'), grade 7–10.
+     Pivot: year as rows, grades 7,8,9,10 as columns with filtered AVG(price).
+   The cube grand-total row (mask 7) should match fact count and total price.
+   Explain why AVG(price) must use the underlying sales or a weighted average
+   based on counts. Distinguish weighted price/sqft from per-sale mean.
+
+F. HANDOFF TO MONISH
+   Provide the final detail view export (Section 5), with row count, price
+   sum, checksum and run date. Include SQL used to produce it. If the real ETL
+   is not yet ready, Monish can design charts from the field definitions or
+   a clearly marked development-only sample. Replace sample with final detail
+   before findings and dashboard evidence. No synthetic data in final charts.
+
+DANIEL'S FILES / DEFINITION OF DONE
+  [ ] Reviewed/updated sql/*.sql and docs/SCHEMA_DESIGN.md.
+  [ ] Actual smoke test output, ERD figure, schema/constraint explanation.
+  [ ] SQL real-run quality and reconciliation outputs; cube checks.
+  [ ] Five OLAP outputs and descriptions; canonical export handoff.
+  [ ] Report sections VI and surrogate-key/load paragraphs for V; slides 7–8.
+  [ ] PR reviewed and merged; no SQL failures hidden.
+
+======================================================================
+4. MOTASEM AMEREH — KNIME ETL AND DATA QUALITY (CRITICAL PATH)
+   Branch: feature/knime-etl
+======================================================================
+
+OBJECTIVE: Deliver one real, rerunnable KNIME workflow (.knwf) that extracts
+raw CSV, profiles and cleans it, writes accepted and rejected staging rows,
+invokes the SQL load procedure and verifies the final warehouse.
+
+A. PREPARE
+   - Read knime/README.md, docs/DATA_QUALITY.md and the actual staging DDL in
+     sql/01_staging.sql. Set up PostgreSQL locally with Nick/Daniel; apply
+     scripts 01–04 before writing. Confirm the schema is not an outdated copy.
+   - In KNIME create ONE workflow: King County Housing ETL. The existing PNG
+     demonstrates a connector/read, but the workflow file is not in the ZIP.
+     If you have the original working KNIME workflow locally, extend it; else
+     recreate the connector. Use three labeled areas/components: Extract,
+     Transform, Load. Install missing nodes via extension manager as needed.
+   - File path: data/raw/kc_house_data.csv relative to the repository; configure
+     the CSV Reader path locally or expose a configurable path variable.
+     Document where to change the CSV path and DB credentials on import.
+   - Work with Daniel's staging column names/types, not the prior ML dataset.
+
+B. EXTRACT — LAND THE RAW CSV UNCHANGED
+   1. PostgreSQL Connector: localhost / 5432 / king_county / mldm_user;
+      password entered locally. Execute a DB Query Reader connection test.
+   2. CSV Reader: first row header, comma delimiter, normal CSV quoting,
+      all 21 source columns as String, no whitespace trimming, no date/numeric
+      inference. Preserve textual values (CSV quotes are delimiters, not data).
+      Check rows = 21,613. Do not start from a previously cleaned CSV or
+      public.house_sales_raw (that prior table may already be typed).
+   3. Counter Generation: add source_row, 1-based, increment 1, Long; preserve
+      original CSV order. If node outputs integer, convert to Long. No sort or
+      filter before assigning this key. Raw output has 22 columns.
+   4. DB SQL Executor: CALL staging.reset_snapshot();
+      It must execute exactly once before writing raw rows. Wire the database
+      connection and flow-variable/control dependencies, not just position on
+      canvas. Use the executor's DB connection output if available, otherwise
+      a control flow variable dependency into the writer.
+   5. DB Writer: DB connection + counter output table, destination schema
+      staging, table house_sales_raw, append/insert into existing table, map
+      all columns by name; no drop/recreate. Never write an auto-added RowID
+      as a database column. If DB Writer cannot append to a constrained table,
+      use DB Row Inserter with explicit mapping and document the equivalent.
+   6. DB Query Reader: SELECT * FROM staging.house_sales_raw ORDER BY source_row;
+      Add a flow-variable dependency from successful raw write. Alternative:
+      DB Table Selector + DB Reader, with the same explicit dependency.
+      Confirm row count separately: SELECT COUNT(*) FROM staging.house_sales_raw;
+   7. Start Transform from the raw readback, not from the CSV before landing.
+      Capture CSV preview/count, raw database count, successful connector.
+
+   EXECUTION ORDER IS NON-NEGOTIABLE
+      Connector -> Reset -> Raw Writer -> Raw Reader -> Transform
+      Transform -> Clean Writer AND Reject Writer -> Load Executor -> Checks
+   The red DB connection port carries session state; a shared connector alone
+   does NOT make branches wait. Show flow-variable ports (small red circles),
+   wire output dependencies, use Merge Variables to join two completion paths
+   if needed, or serialize writers (clean writer completion -> reject writer ->
+   final executor) while keeping their data inputs separate. The empty reject
+   branch must be handled without blocking a valid run. Test Execute All after
+   reset so no manual node timing is needed. Exact UI labels depend on version.
+
+C. TRANSFORM — QUALITY PROFILE AND CLEANING
+   Keep source_row for traceability through EVERY branch. Use profiling on raw
+   and numeric-typed inspection copy; record missing, invalid, duplicate,
+   inconsistent and outlier counts. Screenshot before and after.
+
+   1. Statistics + Data Explorer: use both nodes if available. Connect a typed
+      copy to inspect numerical distributions; retain raw text branch for
+      missing/duplicate checks. Current screenshot is preliminary, not all
+      required profiling. SQL quality checks (Daniel) supplement KNIME.
+   2. Duplicate Row Filter: compare all 21 source attributes, excluding
+      source_row; keep first (sort by source_row ascending if necessary).
+      Keep rejected duplicates' source_row and reason "Exact duplicate". If
+      no rejected output, reference filter/anti-join against retained keys.
+      Never deduplicate by property_id; repeated property sales are legitimate.
+   3. String Manipulation / Multi Column String Manipulation: trim text on
+      working copy only; preserve ID and ZIP as text. Rename id -> property_id,
+      date -> sale_date, view -> view_rating, condition -> condition_rating,
+      long -> longitude. Use Column Rename for renaming. Track trimmed fields
+      and recheck duplicates after standardization (exclude source_row and
+      derived attributes; retain first). Keep raw staging untouched.
+   4. String to Number: convert numeric columns according to the table below.
+      Use correct types; for integer fields detect non-integer input rather
+      than rounding/truncating it. Failed conversions become missing/invalid
+      and must be captured as rejected (retain original raw values in staging).
+      If conversion node fails entire execution for malformed data, prevalidate
+      with regex/rule splitter and only convert the parseable rows.
+   5. String to Date&Time: source values such as 20141013T000000 use
+      yyyyMMdd'T'HHmmss; output local date (not a timestamp). Inspect results.
+      Reject blank/unparseable dates; use a local date conversion if node
+      outputs date-time. Derive sale_year using Extract Date&Time Fields or
+      equivalent. Keep derived sale_year only for checks, not staging write.
+   6. Missing Value: show missing-value treatment and justify it. Required
+      price, date, property_id, ZIP and other required columns must not be
+      invented or set to zero. Use a missingness flag and reject branch; if
+      demonstrating a Missing Value node, preserve missing for hard-required
+      columns and show configuration on analytic/inspection copy. If no
+      missing values exist, record zero, do not pretend imputation occurred.
+      Optional separate clearly labeled synthetic test may show rule behavior,
+      not be mixed with real data. Basement=0 and renovation=0 are legitimate.
+   7. Rule Engine / Rule-based Row Splitter: implement every hard constraint
+      from sql/01_staging.sql (see next subsection). Use helper columns for
+      sale_year, above_plus_basement, ZIP validity, etc., and Math Formula or
+      equivalent for arithmetic; use explicit reason priority to avoid
+      duplicate rejects. Example reason logic (adapt to actual typed columns;
+      validate the rule syntax in your installed node):
+         MISSING $sale_date$ => "Missing or invalid date"
+         MISSING $price$ => "Missing or invalid price"
+         $price$ <= 0 => "Nonpositive price"
+         $yr_built$ > $sale_year$ => "Construction after sale year"
+         $yr_renovated$ != 0 AND $yr_renovated$ > $sale_year$ => "Renovation after sale year"
+         TRUE => "ACCEPT"
+      This is only a sample; implement all rules below. Make missingness tests
+      first. Use the node's supported not-equal operator (or NOT equality) if
+      its syntax differs. Filter ACCEPT vs reason strings. Keep rejected
+      source_row plus nonempty reason. If using separate rule flags, combine
+      them into one primary/concatenated reason per row. Concatenate duplicate
+      rejects with invalid rejects; ensure no source_row appears twice.
+   8. Numeric Outliers: use 1.5 x IQR for price. Flag plausible unusual
+      observations, do not automatically delete or cap sale prices. Configure
+      flagging if offered; otherwise compute quartiles/bounds and join back by
+      source_row or use a Rule Engine with computed bounds. Keep price_outlier
+      Boolean. Choose and record one consistent reference population and
+      quartile algorithm (recommended: raw parseable positive prices with
+      continuous/linear quartiles; use the same bounds before/after).
+      SQL cross-check: percentile_cont(0.25/0.75) WITHIN GROUP on numeric price.
+      KNIME's quartile method may differ (preliminary screenshot Q1=321725,
+      continuous reference Q1=321950); record method instead of forcing a match.
+   9. Math Formula: derive price_per_sqft = price / sqft_living on accepted
+      rows, avoiding divide-by-zero. Warehouse detail view computes it again.
+      Do not write it into the clean table (no column for it).
+  10. Normalizer: demonstrate min-max normalization on an analytic-only copy
+      of sqft_living; keep original values for warehouse. Screenshot before/
+      after and explain why dollar and sqft units must remain interpretable.
+  11. Statistics and Data Explorer: profile accepted rows, invalid/missing
+      counts after, duplicate counts after, flagged outlier counts, rejected
+      row reasons. Document results in data/documentation/quality_scorecard.csv.
+      Use measured values; mark actual zero as 0, not TBD. Quality score:
+      valid distinct rows / rows in that stage x 100. Count each failing row
+      only once; disclose rejection rate separately. Outliers alone are not
+      invalid. Use same metric definitions in before and after.
+
+   HARD VALIDATION RULES — MUST MATCH CURRENT SQL
+      All 21 transformed fields required, plus source_row and price_outlier.
+      property_id: nonblank text; sale_date: successfully parsed local date.
+      price > 0; bedrooms >= 0; bathrooms >= 0; floors > 0.
+      sqft_living, sqft_lot, sqft_living15, sqft_lot15 > 0.
+      sqft_above, sqft_basement >= 0; above + basement = living area.
+      waterfront in {0,1}; view_rating 0–4; condition_rating 1–5; grade 1–13.
+      yr_built between 1800 and sale_year; yr_renovated is 0 OR between
+      yr_built and sale_year inclusive. Flag contradictory chronology.
+      zipcode exactly five digits as text; lat between -90 and 90;
+      longitude between -180 and 180. Reject nonfinite/malformed numerics.
+      No additional hard rules without team agreement. Zero bedrooms and
+      unusually large bedroom counts may be reviewed but not rejected merely
+      because unusual under the current contract.
+
+   ACCEPTED OUTPUT CONTRACT (23 COLUMNS; use Column Filter/Resorter)
+     source_row           Long / bigint
+     property_id          String / text
+     sale_date            Local Date / date
+     price                numeric (KNIME Double/decimal; preserve value)
+     bedrooms             Integer
+     bathrooms            numeric (fractional)
+     sqft_living          Integer
+     sqft_lot             Integer
+     floors               numeric (fractional)
+     waterfront           Integer
+     view_rating          Integer
+     condition_rating     Integer
+     grade                Integer
+     sqft_above           Integer
+     sqft_basement        Integer
+     yr_built             Integer
+     yr_renovated         Integer
+     zipcode              String / text
+     lat                  numeric
+     longitude            numeric
+     sqft_living15        Integer
+     sqft_lot15           Integer
+     price_outlier        Boolean
+   Map by name; inspect destination data types. PostgreSQL numeric must retain
+   original prices and fractional measures. Remove helper fields before DB
+   write. REJECTED OUTPUT: source_row (Long), reason (String), one row per key.
+
+D. LOAD — CONNECT AND VERIFY
+   1. DB Writer -> staging.house_sales_clean, append to existing table.
+   2. DB Writer -> staging.house_sales_rejected, append to existing table.
+      Keep no synthetic test rows in staging. When no rejects exist, verify
+      that the empty input path succeeds or explicitly skips the writer with
+      an execution dependency that still permits the final load.
+   3. DB SQL Executor -> CALL dw.load_snapshot(); use same database connection
+      and wait for both staging writes to finish. Daniel's stored procedure
+      handles surrogate keys and dimensions-before-facts inside PostgreSQL.
+      Confirm this KNIME-invoked SQL approach with instructor if native KNIME
+      dimension writers are required. If required, replace this component
+      with dimension distinct branches + identity key lookups + fact writer
+      in order, preserving checks and rerun behavior; do not do both loads.
+   4. DB Query Reader -> paste FIRST query from sql/07_reconciliation.sql
+      (the WITH counts AS ... SELECT ... passes statement, one query per node).
+      Add other query readers for duplicate facts, cube check, unmatched facts.
+      Verify passes=true, overlap=0, duplicate_fact_rows=0, cube_count_matches
+      and cube_sum_matches=true, unmatched_facts=0. Cross-check source CSV
+      count against staging count; the SQL reconciliation alone cannot detect
+      accidentally skipped source rows.
+   5. Run SQL profiles and save logs from the repository root:
+      psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -f sql/05_quality_checks.sql > docs/evidence/05_quality_checks.txt
+      psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -f sql/07_reconciliation.sql > docs/evidence/07_reconciliation_run1.txt
+   6. Reset entire workflow (including prior executed nodes), then Execute All
+      again with identical CSV and parameters. Save second reconciliation:
+      psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -f sql/07_reconciliation.sql > docs/evidence/08_reconciliation_run2.txt
+      Verify both runs agree on raw, accepted, rejected, facts, cube, totals.
+      If duplicate-key error: check reset executed before writer and no
+      concurrent workflow. FK errors: check source_row preserved. NOT NULL or
+      CHECK errors: identify offending row and fix transform, not constraints.
+   7. Export actual workflow as knime/exports/king_county_etl.knwf (Explorer
+      right-click workflow -> Export, or equivalent export menu). Remove local
+      stored credentials; provide safe configurable path and DB instructions.
+      Re-import export in fresh workspace/another Linux VM and verify run.
+
+E. EXPECTED CHECKPOINTS FOR THIS SNAPSHOT (INDEPENDENT BASELINE ONLY)
+   Metric                              Before        After/expected
+   Rows                                21613         21595
+   Missing cells                       0             0
+   Exact duplicate rows                0             0
+   Distinct chronology-invalid rows     18            0
+   Rows rejected                        --            18
+   Quality score (row-level)            99.9167%      100%
+   Rejection rate                       --            0.0833% of raw
+   Price outliers (fixed raw bounds)    1146          1146
+   Price sum (USD)                      11672925008   11663511202
+   Facts                                --            21595
+   Independent continuous quartiles on raw positive price: Q1 321950,
+   Q3 645000, IQR 323050, lower -162625, upper 1129575. Outliers > upper
+   or < lower; all flagged on this input are high. With these fixed bounds,
+   1146 flags remain after strict chronology rejection. Recomputing bounds on
+   accepted data yields Q1 321500, Q3 645000, upper 1130250 and 1140 flags;
+   don't mix methods. If using KNIME's different quantile algorithm, report
+   actual counts/bounds and explain. Baselines are not official workflow
+   results. Invalid and inconsistent chronology categories overlap; count
+   each rejected row once in quality score. 21,613 = 21,595 + 18.
+
+   Source_row IDs for the 18 chronology problems (1-based CSV data rows,
+   excluding header): 1764, 2296, 2688, 7098, 7527, 8040, 11600, 14490,
+   14860, 15688, 17099, 18576, 19806, 20771, 20853, 20964, 21263, 21373.
+   Use IDs to debug, NOT hard-code them as filtering criteria. Rules should
+   detect problems automatically on any input. These targets depend on the
+   unchanged source and starter rules. If measured counts differ, trace why.
+
+MOTASEM'S FILES / DEFINITION OF DONE
+  [ ] knime/exports/king_county_etl.knwf — actual portable workflow.
+  [ ] Updated knime/README.md with final node order/settings and deviations.
+  [ ] data/documentation/quality_scorecard.csv filled with measured counts.
+  [ ] Evidence: connector/raw count, before/after stats, actual workflow,
+      invalid/reject handling, outlier flags, normalization and both runs.
+  [ ] Report IV–V and slide content 5–6; explain why each treatment chosen.
+  [ ] All required nodes represented or justified equivalent; no fabricated
+      defects, no silently lost sales, no credentials; PR reviewed and merged.
+
+======================================================================
+5. MONISH GASIKANTI — TABLEAU CHARTS, DASHBOARD AND FINDINGS
+   Branch: feature/tableau
+======================================================================
+
+OBJECTIVE: Deliver four meaningful charts and one interactive dashboard
+based on warehouse output, not the earlier raw/regression dataset.
+
+A. START IN PARALLEL
+   Read tableau/README.md and docs/SCHEMA_DESIGN.md. Confirm Tableau version
+   and edition; record it. Prepare four worksheets with names below, a common
+   dashboard theme, titles and planned filters. Use development-only sample
+   if needed, but replace with the final warehouse extract and recheck every
+   result. Do not publish preliminary conclusions.
+
+B. GET FINAL DATA (FASTEST METHOD: CSV EXPORT FROM WAREHOUSE)
+   On the Linux machine with final warehouse, Daniel or Nick executes from
+   repository root (psql \copy writes locally, not on remote server):
+      mkdir -p data/processed
+      psql -X -h localhost -U mldm_user -d king_county -v ON_ERROR_STOP=1 -c "\copy (SELECT * FROM dw.v_sales_detail ORDER BY source_row) TO 'data/processed/warehouse_sales_detail.csv' WITH (FORMAT CSV, HEADER TRUE)"
+      wc -l data/processed/warehouse_sales_detail.csv
+      sha256sum data/processed/warehouse_sales_detail.csv
+   Expect 21,596 lines including header if strict policy unchanged; check SQL
+   count and totals. Share file securely with Monish along with checksum and
+   run date. Document how to refresh. Review whether to commit generated CSV
+   or simply reproduce it from the workflow. Do not upload data to public
+   Tableau without checking source license and permission.
+
+   In Tableau: Connect -> Text File -> warehouse_sales_detail.csv.
+   Alternatively connect directly to PostgreSQL (if supported by Tableau
+   edition, installed driver and safe local network settings), database
+   king_county, schema dw, view v_sales_detail. Do not open public DB ports.
+   If Windows host cannot connect to Linux VM easily, use the CSV method.
+   This still demonstrates actual warehouse-backed analysis; explain export.
+   Avoid joining aggregate cube rows to detail rows (duplicates and bad sums).
+   Verify types: sale_date and sale_month date; zipcode and property_id String;
+   price numeric (USD); sale_key is a unique row identifier; grade discrete
+   dimension; waterfront discrete category; price_per_sqft numeric. Create
+   COUNT(sale_key), AVG(price) and SUM(price) check sheet before charting.
+   Match warehouse count/total to Daniel. No hard-coded data values in charts.
+
+C. CHART 1 — MONTHLY AVERAGE SALE PRICE (TREND)
+   Research question: How did the average transaction price vary by month?
+   New sheet "01 - Monthly Price Trend".
+     Columns: sale_month, continuous month or exact continuous month-start
+              date with year retained (not month name grouped across years).
+     Rows: AVG(price). Marks: Line. Tooltip: month, avg price, COUNT(sale_key).
+     Format USD, readable date labels, title and units. Optional markers.
+   Finding after final data: state actual highest/lowest month or change,
+   include values and note partial first/last months (May 2014/May 2015).
+   Do not attribute changes causally to the market without evidence.
+
+D. CHART 2 — AVERAGE SALE PRICE BY ZIP CODE (COMPARISON)
+   Question: Which ZIP codes have higher average recorded sale prices?
+   New sheet "02 - ZIP Price Comparison".
+     Rows: zipcode (discrete String dimension). Columns: AVG(price).
+     Marks: Bar; descending sort by AVG(price). Tooltip: sale count and avg.
+     Show all 70 ZIPs via scroll or use a documented Top N display; if using
+     Top N, make clear how filter interacts with dates/ZIP selection.
+   Finding: compare actual highest/lowest (or selected ZIPs) with sale counts.
+   Small groups can have unstable averages; do not equate price with quality.
+
+E. CHART 3 — SALE PRICE DISTRIBUTION (HISTOGRAM)
+   Question: How are transaction prices distributed?
+   New sheet "03 - Sale Price Distribution".
+     Right-click price -> Create -> Bins, size 100000 USD (adjust if justified).
+     Columns: price (bin); Rows: COUNT(sale_key); Marks: Bar.
+     Include units, bin width and counts. Keep extreme sales in scope; if using
+     zoom or truncated view, disclose omitted range. Optional outlier filter
+     defaults to all and show count. Do not use SUM(price) as bin frequency.
+   Finding: actual modal price interval, skew/tail and number of high-price
+   observations, as measured. Do not remove plausible outliers to prettify.
+
+F. CHART 4 — CONSTRUCTION GRADE X WATERFRONT (TWO DIMENSIONS)
+   Question: How do construction grade and waterfront status relate to price?
+   New sheet "04 - Grade Waterfront Heatmap".
+     Columns: grade (discrete); Rows: waterfront (discrete 0/1, alias No/Yes).
+     Marks: Square; Color: AVG(price), optionally label value if legible.
+     Tooltip: grade, waterfront, average price, COUNT(sale_key).
+     Use a sequential color scale and USD legend. No-sale cells blank, not 0.
+   Finding: compare actual groups, note sample sizes; association is not cause.
+
+G. INTERACTIVE DASHBOARD
+   Create "King County Housing Sales Dashboard". Arrange line chart and
+   comparison across top, histogram and heatmap beneath (or suitable layout).
+   Add date-range filter (sale_date) and ZIP filter. For each, use Apply to
+   Worksheets -> All Using This Data Source (or explicitly select all four).
+   Optional grade and waterfront filters. Add KPI count and average price
+   if time allows, show historical date scope and data source. Keep clear
+   titles, currency units and legend. Fit charts so they remain readable.
+   Test: choose one ZIP (e.g. 98103), date subset and check all four update;
+   clear filters and verify original counts. Save dashboard in default view.
+   Capture screenshot with all data and one filtered screenshot. For report,
+   describe what changed with filter; use same default filter state for chart
+   findings. Make sure dashboard interactions are functional, not static image.
+
+H. SAVE AND HANDOFF
+   - Save tableau/workbooks/king_county_dashboard.twbx (packaged workbook) or
+     .twb with documented local CSV dependency. For .twbx review embedded data
+     and credentials; portable is preferred when permitted. Reopen workbook
+     on another teammate's Tableau installation if possible.
+   - Export 4 chart images and dashboard, e.g.:
+       presentation/figures/01_monthly_price_trend.png
+       presentation/figures/02_zip_price_comparison.png
+       presentation/figures/03_sale_price_distribution.png
+       presentation/figures/04_grade_waterfront_heatmap.png
+       presentation/figures/05_tableau_dashboard.png
+       docs/evidence/11_tableau_dashboard_filtered.png
+   - Create tableau/FINDINGS.md: for each chart record question, field mapping,
+     chart, actual values, one measured finding and caveat. Include how to
+     reproduce CSV export/connection and dashboard filters. Send images/text
+     to Nick for report VII and slides 10–11. Demo the interactive dashboard
+     during recording. Record Tableau version.
+
+MONISH'S DEFINITION OF DONE
+  [ ] Final warehouse data source reconciled with fact count and price total.
+  [ ] Four chart worksheets (trend, comparison, distribution, two-dimension).
+  [ ] One interactive dashboard with at least date and ZIP filters tested.
+  [ ] Actual chart findings, images, filtered dashboard evidence and workbook.
+  [ ] Report VII, slides 10–11, documented data source/version; merged PR.
+
+======================================================================
+6. GROUP INTEGRATION CHECKLIST — RUN IN THIS ORDER
+======================================================================
+
+  [ ] Nick + Daniel: confirm original checksum, agreed DB schema and versions.
+  [ ] Daniel: scripts 01–04 succeed on disposable DB; smoke test passes.
+  [ ] Motasem: actual KNIME workflow reads original CSV into raw staging.
+  [ ] Motasem: before/after profiling, rule treatment and scorecard complete.
+  [ ] Motasem: all required field types and reject reasons verified.
+  [ ] Daniel + Motasem: both DB writers complete before load procedure runs.
+  [ ] Verify CSV record count equals raw staging count.
+  [ ] Reconciliation passes: raw = facts + rejected; clean = facts; overlap 0.
+  [ ] Zero duplicate facts, zero unmatched facts, no orphan keys.
+  [ ] Cube grand total matches fact count and SUM(price); 8 grouping masks.
+  [ ] Execute entire KNIME workflow a second time; stable counts/totals.
+  [ ] Daniel: capture roll-up, drill-down, slice, dice and pivot SQL outputs.
+  [ ] Export final detail view, verify checksum/count and send to Monish.
+  [ ] Monish: four final charts and findings, interactive dashboard tests.
+  [ ] Export/import .knwf; reproduce pipeline on clean Linux environment.
+  [ ] All work merged into main; update requirement tracker and README status.
+  [ ] Nick: report + PDF slides + all-contributor video, playback checked.
+
+QUICK TROUBLESHOOTING
+  "connection refused": pg_isready, verify PostgreSQL service and hostname.
+  "password authentication failed": use actual role/password; do not change
+    pg_hba.conf to trust or expose the service just to make it work.
+  "permission denied for schema": DB owner or appropriate grants, not sudo
+    for KNIME. Check current_database/current_user.
+  "relation does not exist": apply scripts in order; verify correct database.
+  "materialized view has not been populated": initial load/refresh incomplete.
+  "duplicate key": verify staging reset, source_row identity, writer ordering,
+    and one active refresh only. Do not remove primary keys.
+  "check constraint": inspect actual raw row, parse/validation rules and type
+    mappings; 18 chronology rows are expected rejects under current policy.
+  "not-null violation": ensure missing and conversion errors rejected before
+    DB Writer; don't invent values. Check Boolean flag and field names.
+  "column does not exist": compare actual DB DDL to writer output names;
+    old tables aren't migrated by CREATE IF NOT EXISTS.
+  "counts don't match": inspect missing source_row, overlapping reject keys,
+    duplicates removed without reject reason, and raw CSV vs staging count.
+  "KNIME executes load too soon": add flow-variable/control dependencies from
+    both writers. Sharing connector does not enforce sequencing.
+  "Tableau count too high": confirm detail view only; no cube/detail join;
+    no accidental many-to-many joins, no duplicated extracts.
+  "Tableau wrong month": use year-aware continuous date, not month name only.
+  "Git binary merge conflict": one owner for KNIME and Tableau; preserve owner
+    copy after discussion; do not manually splice binary files.
+
+======================================================================
+7. PROFESSOR REQUIREMENTS -> EVIDENCE AND OWNERS
+======================================================================
+
+  Linux/PostgreSQL/KNIME versions    Nick: setup docs and screenshots
+  DB and PostgreSQL Connector      Nick/Motasem: successful node + query
+  Unchanged raw staging            Motasem: CSV count, DB raw, checksum
+  Missing/invalid/duplicate/etc.   Motasem/Daniel: profiling, SQL and scorecard
+  Missing Value, Duplicate Row     Motasem: real node settings/equivalent
+    Filter, Rule Engine, Numeric   and explanation; zero defects documented
+    Outliers, String Manipulation,
+    Normalizer
+  Single KNIME ETL + .knwf         Motasem: export, complete workflow screenshot
+  Derived fields/surrogate keys    Motasem/Daniel: node + procedure/view
+  Snowflake + fact + 3 dims        Daniel: ERD, DDL, normalized time hierarchy
+  Data cube and 5 OLAP operations  Daniel: cube counts + 5 actual SQL outputs
+  Reconcile and rerun              Nick/Motasem/Daniel: two real-run logs
+  Four charts + findings          Monish: workbook, figures, report text
+  Interactive dashboard            Monish: workbook and filtered evidence
+  Git and clean Linux reproduction Nick + all: PRs and independent reproduction
+  Virtual/in-person meetings       Nick + all: meeting log / contributions
+  Report PDF                       Nick + all: actual evidence and references
+  Presentation PDF                 Nick + all: actual screenshots and slides
+  Recorded presentation            All four contributors speak and demonstrate
+
+SUBMIT AS THREE INDIVIDUAL FILES (not a ZIP instead of required files):
+  CS469_Project3_Report.pdf
+  CS469_Project3_Presentation.pdf
+  CS469_Project3_Video.mp4
+Confirm naming and upload location with instructor. GitHub link in report.
+Do not commit credentials or large video unless explicitly permitted.
+
+LIVE DEFENSE PREPARATION — EVERY MEMBER SHOULD KNOW
+  - What is the fact grain? One accepted historical sale, not one property.
+  - Why snowflake? Normalized day/month/year hierarchy, three direct dims.
+  - Why not remove repeated property IDs? Legitimate resales exist.
+  - Why reject 18 chronology problems (if confirmed)? Current business rule
+    requires recorded construction/renovation years no later than sale year;
+    original values retained in raw staging and rejections explain treatment.
+  - Why keep outliers? High price is not necessarily an error; flag, review,
+    preserve measures. Normalization only for optional analytic branch.
+  - What are surrogate keys? Database-generated dimension IDs joined to facts.
+  - How is ETL rerunnable? Reset staging, rebuild facts/dimensions and refresh
+    cube; reconcile and compare two full runs. Not incremental production ETL.
+  - What is roll-up/drill-down/slice/dice/pivot? Explain and show one example
+    each, including output. Cube masks distinguish detail from aggregate rows.
+  - Why does Tableau use warehouse detail? One row per sale, appropriate
+    grouping, no double counting from joining cube totals to detail.
+  - What did you actually build? Show your branch, artifact, evidence and
+    answer a question about your implementation.
+
+======================================================================
+8. REFERENCES, LIMITATIONS AND FINAL HANDOFF
+======================================================================
+
+Repository sources used for this guide: README.md, START_HERE.md, TEAM.md,
+CONTRIBUTING.md, docs/SETUP_LINUX.md, docs/SCHEMA_DESIGN.md, docs/DATA_QUALITY.md,
+docs/REQUIREMENTS.md, knime/README.md, tableau/README.md, all seven sql scripts,
+tests/smoke_test.sql, tests/README.md, report/REPORT_OUTLINE.md,
+presentation/PRESENTATION_OUTLINE.md, final_submission/SUBMISSION_CHECKLIST.md,
+source notes, data dictionary, CSV, scorecard and before-cleaning screenshot.
+
+Useful official documentation for KNIME-specific implementation:
+  https://docs.knime.com/ap/latest/databases/
+  https://docs.knime.com/ap/latest/databases/insert-update-merge
+  https://docs.knime.com/ap/latest/databases/explanation-ports-sessions
+  https://docs.knime.com/ap/latest/databases/custom-sql-query
+  https://docs.knime.com/build/flow-variables
+  https://docs.knime.com/build/file-handling/
+  https://www.knime.com/downloads
+
+This guide was written against the supplied snapshot, not the live GitHub
+repository. Repository structure and CSV were independently inspected; actual
+PostgreSQL/KNIME/Tableau execution was not performed in the guide-authoring
+environment. SQL and node configurations must be tested on the team's tools.
+Numerical targets are independent CSV checks, not final assignment evidence.
+The proposed division of responsibilities, strict chronology treatment,
+fixed raw IQR reference, CSV Tableau handoff and work-session blocks are
+recommendations based on the starter contract. Confirm any instructor-specific
+requirement for native dimension writer nodes or normalization on actual
+warehouse data; the current approach keeps meaningful warehouse measures.
+If the live repository has changed since this snapshot, review the diff first.
+Do not fabricate missing screenshots, execution results, or contributions.
+
+FINAL RULE: When a member finishes a task, commit the work, send Nick actual
+results and evidence, and update the requirements tracker. "It works on my
+machine" without a reproducible artifact is not sufficient.
