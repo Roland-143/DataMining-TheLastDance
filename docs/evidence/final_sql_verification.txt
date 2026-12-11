@@ -1,0 +1,51 @@
+ raw_rows | distinct_property_ids 
+----------+-----------------------
+    21613 |                 21436
+(1 row)
+
+ missing_cells 
+---------------
+             0
+(1 row)
+
+ extra_exact_duplicate_rows 
+----------------------------
+                          0
+(1 row)
+
+ accepted_rows | flagged_price_outliers 
+---------------+------------------------
+         21595 |                   1146
+(1 row)
+
+            reason             | count 
+-------------------------------+-------
+ Construction after sale year  |    12
+ Invalid renovation chronology |     6
+(2 rows)
+
+ extra_clean_duplicate_rows 
+----------------------------
+                          0
+(1 row)
+
+ rows_read | rows_accepted | rows_rejected | rows_loaded | overlap | passes 
+-----------+---------------+---------------+-------------+---------+--------
+     21613 |         21595 |            18 |       21595 |       0 | t
+(1 row)
+
+ duplicate_fact_rows 
+---------------------
+                   0
+(1 row)
+
+ cube_count_matches | cube_sum_matches 
+--------------------+------------------
+ t                  | t
+(1 row)
+
+ unmatched_facts 
+-----------------
+               0
+(1 row)
+
