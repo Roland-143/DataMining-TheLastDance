@@ -1,0 +1,60 @@
+King County housing: independent CSV quality analysis
+Analysis date: 2026-12-11
+Source: data/raw/kc_house_data.csv on main
+Source Git blob SHA: 2abd61d2f7a5c8cbb5f793fa30d52cb8f7a8ecd1
+Source file size: 2515206 bytes
+Method: read original repository CSV, verify 21 fields per record, apply
+staging constraints and duplicate rules, compute linear quartiles from all
+positive parseable raw prices and keep these bounds for accepted prices.
+This is a CSV reference analysis, not a KNIME or PostgreSQL execution log.
+
+Metric                            Raw             Accepted
+Rows                              21613           21595
+Distinct property IDs             21436           21418
+Missing cells                     0               0
+Exact duplicate rows              0               0
+Invalid rows                      18              0
+Inconsistent rows                 18              0
+Price outliers                    1146            1146
+Price sum (USD)                   11672925008     11663511202
+Price minimum                     75000           75000
+Price maximum                     7700000         7700000
+Living area minimum (sqft)        290             290
+Living area maximum (sqft)        13540           13540
+Quality score (%)                 99.9167         100
+
+Trimmed cells: 0
+Additional standardized duplicates: 0
+Q1: 321950; Q3: 645000; IQR: 323050
+Lower bound: -162625; upper bound: 1129575
+Rejected: 18 (0.0833%); rejected sale-price sum: 9413806
+Construction after sale year: 12
+Invalid renovation chronology: 6
+Reconciliation at CSV level: 21613 = 21595 + 18
+Overlap: 0; every original source_row assigned exactly one outcome.
+
+Rejected source_row,reason
+1764,Construction after sale year
+2296,Invalid renovation chronology
+2688,Construction after sale year
+7098,Invalid renovation chronology
+7527,Construction after sale year
+8040,Construction after sale year
+11600,Invalid renovation chronology
+14490,Construction after sale year
+14860,Invalid renovation chronology
+15688,Invalid renovation chronology
+17099,Construction after sale year
+18576,Invalid renovation chronology
+19806,Construction after sale year
+20771,Construction after sale year
+20853,Construction after sale year
+20964,Construction after sale year
+21263,Construction after sale year
+21373,Construction after sale year
+
+Python helper was separately syntax-checked and tested with synthetic rows
+covering duplicates, typed duplicates, valid repeated sales, chronology,
+missing fields, invalid numerics, and deterministic repeat transformation.
+The helper has not been executed on the full repository CSV in Python.
+Live PostgreSQL/KNIME execution and actual screenshots remain pending.

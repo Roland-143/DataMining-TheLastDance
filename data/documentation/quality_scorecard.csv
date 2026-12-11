@@ -1,8 +1,8 @@
 metric,before,after,rule,evidence,notes
-rows,TBD,TBD,Reconcile every input row,,
-missing_cells,TBD,TBD,Reject missing required fields,,
-invalid_rows,TBD,TBD,Reject values outside documented constraints,,
-exact_duplicate_rows,TBD,TBD,Keep first identical record,,
-inconsistent_rows,TBD,TBD,Trim and standardize or reject,,
-price_outliers_flagged,TBD,TBD,Review using IQR; retain plausible extremes,,
-quality_score_pct,TBD,TBD,100 * valid distinct rows / input rows in that stage,,
+rows,21613,21595,Reconcile every input row,docs/evidence/csv_quality_reference.txt,18 rejected
+missing_cells,0,0,Reject missing required fields,docs/evidence/csv_quality_reference.txt,No imputation needed
+invalid_rows,18,0,Reject values outside documented constraints,docs/evidence/csv_quality_reference.txt,Chronology violations
+exact_duplicate_rows,0,0,Keep first identical record,docs/evidence/csv_quality_reference.txt,Repeated property IDs are not duplicates
+inconsistent_rows,18,0,Trim and standardize or reject,docs/evidence/csv_quality_reference.txt,Same 18 records as invalid rows
+price_outliers_flagged,1146,1146,Review using IQR; retain plausible extremes,docs/evidence/csv_quality_reference.txt,Fixed raw continuous quartile bounds
+quality_score_pct,99.9167,100,100 * valid distinct rows / input rows in that stage,docs/evidence/csv_quality_reference.txt,Independent CSV measurement; KNIME confirmation pending
