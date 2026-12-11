@@ -10,8 +10,7 @@
 Suggested speaker notes: We preserved each original row and identified it by
 source_row. The rejected records violate the documented year constraints;
 we did not invent corrected years. Outliers were flagged rather than removed.
-These figures are from independent CSV analysis and must be cross-checked
-against the executed KNIME workflow.
+These results were confirmed through KNIME and PostgreSQL verification.
 
 # Slide 6 — ETL workflow
 
@@ -25,5 +24,5 @@ against the executed KNIME workflow.
 Suggested speaker notes: The transformation uses the same constraints as the
 warehouse schema. We keep analytic calculations separate from the physical
 measures. Both staging writers must finish before the warehouse load runs.
-Add the actual annotated KNIME screenshot and verified database results after
-execution; the workflow is not yet verified end to end.
+The warehouse contains 21,595 facts. All reconciliation checks passed.
+Use docs/evidence/05_knime_workflow.png as the workflow figure.

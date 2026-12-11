@@ -54,8 +54,14 @@ dimensions before the fact table, then refreshes the cube. The independent
 CSV reconciliation is 21,613 = 21,595 accepted + 18 rejected, with no overlap.
 The expected warehouse fact count is 21,595 for this unchanged snapshot.
 
-**Verification status:** The numbers above come from independent analysis of
-the repository CSV. The actual KNIME workflow export, PostgreSQL fact/cube
-verification, two execution logs and workflow screenshots must be inserted
-following a successful live run. Do not describe the database load as
-completed until these checks are available.
+**Verification results:** The KNIME workflow was executed
+on December 11, 2026, using PostgreSQL 16.16 on Ubuntu.
+The warehouse contained 21,595 facts, with zero overlapping
+accepted and rejected records, zero duplicate facts and zero
+unmatched facts. Both cube count and sum checks passed.
+The workflow was rerun and reconciliation screenshots were saved.
+
+The transformation uses a Python Script node as an equivalent
+to the individual cleaning nodes. Execution evidence is
+available in docs/evidence/ and the exported workflow is
+available in knime/exports/king_county_etl.knwf.

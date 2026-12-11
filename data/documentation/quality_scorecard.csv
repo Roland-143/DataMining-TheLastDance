@@ -5,4 +5,4 @@ invalid_rows,18,0,Reject values outside documented constraints,docs/evidence/csv
 exact_duplicate_rows,0,0,Keep first identical record,docs/evidence/csv_quality_reference.txt,Repeated property IDs are not duplicates
 inconsistent_rows,18,0,Trim and standardize or reject,docs/evidence/csv_quality_reference.txt,Same 18 records as invalid rows
 price_outliers_flagged,1146,1146,Review using IQR; retain plausible extremes,docs/evidence/csv_quality_reference.txt,Fixed raw continuous quartile bounds
-quality_score_pct,99.9167,100,100 * valid distinct rows / input rows in that stage,docs/evidence/csv_quality_reference.txt,Independent CSV measurement; KNIME confirmation pending
+quality_score_pct,99.9167,100,100 * valid distinct rows / input rows in that stage,docs/evidence/csv_quality_reference.txt,Confirmed by KNIME and PostgreSQL verification

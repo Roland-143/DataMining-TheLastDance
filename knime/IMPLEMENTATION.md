@@ -3,8 +3,7 @@
 This supplements the original [workflow instructions](README.md). The
 transformation is implemented in `transform.py` as a Python Script node
 alternative to the native transformation nodes. The independent CSV results
-are in `../docs/evidence/csv_quality_reference.txt`. The actual KNIME export
-and database evidence must still be created by executing the workflow.
+are in `../docs/evidence/csv_quality_reference.txt`. The workflow was executed and exported on December 11, 2026.
 
 ## Verify independently
 
@@ -96,3 +95,25 @@ profiles, rejects, flags and normalization. Export the real workflow as
 `knime/exports/king_county_etl.knwf` with credentials removed; re-import and
 verify. Record the KNIME/PostgreSQL versions and date. Do not present the
 independent CSV scorecard as evidence that these steps have been executed.
+
+
+## Actual execution results
+
+- PostgreSQL 16.16 on Ubuntu, accessed through SSH forwarding.
+- Local database username: knime_user.
+- Math Formula generated source_row using ROWINDEX + 1.
+- DB Sorter and DB Reader retrieved the raw staging records.
+- Python Script produced accepted, rejected and analytical outputs.
+- DB Connection Extractor nodes serialized both staging writers.
+- Raw records: 21,613.
+- Accepted records and warehouse facts: 21,595.
+- Rejected records: 18.
+- Flagged price outliers: 1,146.
+- Duplicate facts, unmatched facts and staging overlap: 0.
+- Cube count and sum checks: passed.
+- SQL evidence: ../docs/evidence/final_sql_verification.txt.
+- Workflow export: exports/king_county_etl.knwf.
+
+On import, configure the CSV path and local database credentials.
+Independent import testing and teammate review remain required.
+Confirm instructor acceptance of the Python node equivalents.
