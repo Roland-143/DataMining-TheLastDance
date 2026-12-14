@@ -27,3 +27,10 @@ Confirm assignments and GitHub usernames at the next meeting. These are proposed
 | TBD | TBD | TBD | TBD | TBD |
 
 Every contributor should be able to explain their own work, the fact grain, the ETL flow, and one OLAP operation.
+
+## Actual contribution record
+
+- Daniel Briseno completed the warehouse SQL testing, schema and constraint
+  evidence, snowflake ERD, real-load verification, cube reconciliation, five
+  OLAP operations, and warehouse report and slide content on December 14,
+  2026. See [Daniel's contribution statement](docs/DANIEL_CONTRIBUTIONS.md).

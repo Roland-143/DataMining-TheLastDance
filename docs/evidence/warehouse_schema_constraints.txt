@@ -1,0 +1,302 @@
+                   List of tables
+ Schema  |         Name         | Type  |   Owner
+---------+----------------------+-------+------------
+ staging | house_sales_clean    | table | knime_user
+ staging | house_sales_raw      | table | knime_user
+ staging | house_sales_rejected | table | knime_user
+(3 rows)
+
+                   List of tables
+ Schema |         Name         | Type  |   Owner
+--------+----------------------+-------+------------
+ dw     | dim_date             | table | knime_user
+ dw     | dim_location         | table | knime_user
+ dw     | dim_month            | table | knime_user
+ dw     | dim_property_profile | table | knime_user
+ dw     | dim_year             | table | knime_user
+ dw     | fact_sales           | table | knime_user
+(6 rows)
+
+             Table "staging.house_sales_raw"
+    Column     |  Type  | Collation | Nullable | Default
+---------------+--------+-----------+----------+---------
+ source_row    | bigint |           | not null |
+ id            | text   |           |          |
+ date          | text   |           |          |
+ price         | text   |           |          |
+ bedrooms      | text   |           |          |
+ bathrooms     | text   |           |          |
+ sqft_living   | text   |           |          |
+ sqft_lot      | text   |           |          |
+ floors        | text   |           |          |
+ waterfront    | text   |           |          |
+ view          | text   |           |          |
+ condition     | text   |           |          |
+ grade         | text   |           |          |
+ sqft_above    | text   |           |          |
+ sqft_basement | text   |           |          |
+ yr_built      | text   |           |          |
+ yr_renovated  | text   |           |          |
+ zipcode       | text   |           |          |
+ lat           | text   |           |          |
+ long          | text   |           |          |
+ sqft_living15 | text   |           |          |
+ sqft_lot15    | text   |           |          |
+Indexes:
+    "house_sales_raw_pkey" PRIMARY KEY, btree (source_row)
+Check constraints:
+    "house_sales_raw_source_row_check" CHECK (source_row > 0)
+Referenced by:
+    TABLE "staging.house_sales_clean" CONSTRAINT "house_sales_clean_source_row_fkey" FOREIGN KEY (source_row) REFERENCES staging.house_sales_raw(source_row)
+    TABLE "staging.house_sales_rejected" CONSTRAINT "house_sales_rejected_source_row_fkey" FOREIGN KEY (source_row) REFERENCES staging.house_sales_raw(source_row)
+
+              Table "staging.house_sales_clean"
+      Column      |  Type   | Collation | Nullable | Default
+------------------+---------+-----------+----------+---------
+ source_row       | bigint  |           | not null |
+ property_id      | text    |           | not null |
+ sale_date        | date    |           | not null |
+ price            | numeric |           | not null |
+ bedrooms         | integer |           | not null |
+ bathrooms        | numeric |           | not null |
+ sqft_living      | integer |           | not null |
+ sqft_lot         | integer |           | not null |
+ floors           | numeric |           | not null |
+ waterfront       | integer |           | not null |
+ view_rating      | integer |           | not null |
+ condition_rating | integer |           | not null |
+ grade            | integer |           | not null |
+ sqft_above       | integer |           | not null |
+ sqft_basement    | integer |           | not null |
+ yr_built         | integer |           | not null |
+ yr_renovated     | integer |           | not null |
+ zipcode          | text    |           | not null |
+ lat              | numeric |           | not null |
+ longitude        | numeric |           | not null |
+ sqft_living15    | integer |           | not null |
+ sqft_lot15       | integer |           | not null |
+ price_outlier    | boolean |           | not null |
+Indexes:
+    "house_sales_clean_pkey" PRIMARY KEY, btree (source_row)
+Check constraints:
+    "house_sales_clean_bathrooms_check" CHECK (bathrooms >= 0::numeric)
+    "house_sales_clean_bedrooms_check" CHECK (bedrooms >= 0)
+    "house_sales_clean_check" CHECK (yr_built >= 1800 AND yr_built::numeric <= EXTRACT(year FROM sale_date))
+    "house_sales_clean_check1" CHECK (yr_renovated = 0 OR yr_renovated >= yr_built AND yr_renovated::numeric <= EXTRACT(year FROM sale_date))
+    "house_sales_clean_check2" CHECK ((sqft_above + sqft_basement) = sqft_living)
+    "house_sales_clean_condition_rating_check" CHECK (condition_rating >= 1 AND condition_rating <= 5)
+    "house_sales_clean_floors_check" CHECK (floors > 0::numeric)
+    "house_sales_clean_grade_check" CHECK (grade >= 1 AND grade <= 13)
+    "house_sales_clean_lat_check" CHECK (lat >= '-90'::integer::numeric AND lat <= 90::numeric)
+    "house_sales_clean_longitude_check" CHECK (longitude >= '-180'::integer::numeric AND longitude <= 180::numeric)
+    "house_sales_clean_price_check" CHECK (price > 0::numeric)
+    "house_sales_clean_property_id_check" CHECK (btrim(property_id) <> ''::text)
+    "house_sales_clean_sqft_above_check" CHECK (sqft_above >= 0)
+    "house_sales_clean_sqft_basement_check" CHECK (sqft_basement >= 0)
+    "house_sales_clean_sqft_living15_check" CHECK (sqft_living15 > 0)
+    "house_sales_clean_sqft_living_check" CHECK (sqft_living > 0)
+    "house_sales_clean_sqft_lot15_check" CHECK (sqft_lot15 > 0)
+    "house_sales_clean_sqft_lot_check" CHECK (sqft_lot > 0)
+    "house_sales_clean_view_rating_check" CHECK (view_rating >= 0 AND view_rating <= 4)
+    "house_sales_clean_waterfront_check" CHECK (waterfront = ANY (ARRAY[0, 1]))
+    "house_sales_clean_zipcode_check" CHECK (zipcode ~ '^[0-9]{5}$'::text)
+Foreign-key constraints:
+    "house_sales_clean_source_row_fkey" FOREIGN KEY (source_row) REFERENCES staging.house_sales_raw(source_row)
+
+         Table "staging.house_sales_rejected"
+   Column   |  Type  | Collation | Nullable | Default
+------------+--------+-----------+----------+---------
+ source_row | bigint |           | not null |
+ reason     | text   |           | not null |
+Indexes:
+    "house_sales_rejected_pkey" PRIMARY KEY, btree (source_row)
+Check constraints:
+    "house_sales_rejected_reason_check" CHECK (btrim(reason) <> ''::text)
+Foreign-key constraints:
+    "house_sales_rejected_source_row_fkey" FOREIGN KEY (source_row) REFERENCES staging.house_sales_raw(source_row)
+
+                              Table "dw.dim_year"
+    Column     |  Type   | Collation | Nullable |           Default
+---------------+---------+-----------+----------+------------------------------
+ year_key      | bigint  |           | not null | generated always as identity
+ calendar_year | integer |           | not null |
+Indexes:
+    "dim_year_pkey" PRIMARY KEY, btree (year_key)
+    "dim_year_calendar_year_key" UNIQUE CONSTRAINT, btree (calendar_year)
+Referenced by:
+    TABLE "dw.dim_month" CONSTRAINT "dim_month_year_key_fkey" FOREIGN KEY (year_key) REFERENCES dw.dim_year(year_key)
+
+                             Table "dw.dim_month"
+    Column    |  Type   | Collation | Nullable |           Default
+--------------+---------+-----------+----------+------------------------------
+ month_key    | bigint  |           | not null | generated always as identity
+ year_key     | bigint  |           | not null |
+ month_number | integer |           | not null |
+Indexes:
+    "dim_month_pkey" PRIMARY KEY, btree (month_key)
+    "dim_month_year_key_month_number_key" UNIQUE CONSTRAINT, btree (year_key, month_number)
+Check constraints:
+    "dim_month_month_number_check" CHECK (month_number >= 1 AND month_number <= 12)
+Foreign-key constraints:
+    "dim_month_year_key_fkey" FOREIGN KEY (year_key) REFERENCES dw.dim_year(year_key)
+Referenced by:
+    TABLE "dw.dim_date" CONSTRAINT "dim_date_month_key_fkey" FOREIGN KEY (month_key) REFERENCES dw.dim_month(month_key)
+
+                           Table "dw.dim_date"
+  Column   |  Type  | Collation | Nullable |           Default
+-----------+--------+-----------+----------+------------------------------
+ date_key  | bigint |           | not null | generated always as identity
+ month_key | bigint |           | not null |
+ sale_date | date   |           | not null |
+Indexes:
+    "dim_date_pkey" PRIMARY KEY, btree (date_key)
+    "dim_date_sale_date_key" UNIQUE CONSTRAINT, btree (sale_date)
+Foreign-key constraints:
+    "dim_date_month_key_fkey" FOREIGN KEY (month_key) REFERENCES dw.dim_month(month_key)
+Referenced by:
+    TABLE "dw.fact_sales" CONSTRAINT "fact_sales_date_key_fkey" FOREIGN KEY (date_key) REFERENCES dw.dim_date(date_key)
+
+                           Table "dw.dim_location"
+    Column    |  Type  | Collation | Nullable |           Default
+--------------+--------+-----------+----------+------------------------------
+ location_key | bigint |           | not null | generated always as identity
+ zipcode      | text   |           | not null |
+Indexes:
+    "dim_location_pkey" PRIMARY KEY, btree (location_key)
+    "dim_location_zipcode_key" UNIQUE CONSTRAINT, btree (zipcode)
+Referenced by:
+    TABLE "dw.fact_sales" CONSTRAINT "fact_sales_location_key_fkey" FOREIGN KEY (location_key) REFERENCES dw.dim_location(location_key)
+
+                         Table "dw.dim_property_profile"
+      Column      |  Type   | Collation | Nullable |           Default
+------------------+---------+-----------+----------+------------------------------
+ profile_key      | bigint  |           | not null | generated always as identity
+ bedrooms         | integer |           | not null |
+ bathrooms        | numeric |           | not null |
+ floors           | numeric |           | not null |
+ waterfront       | integer |           | not null |
+ view_rating      | integer |           | not null |
+ condition_rating | integer |           | not null |
+ grade            | integer |           | not null |
+ yr_built         | integer |           | not null |
+ yr_renovated     | integer |           | not null |
+Indexes:
+    "dim_property_profile_pkey" PRIMARY KEY, btree (profile_key)
+    "dim_property_profile_bedrooms_bathrooms_floors_waterfront_v_key" UNIQUE CONSTRAINT, btree (bedrooms, bathrooms, floors, waterfront, view_rating, condition_rating, grade, yr_built, yr_renovated)
+Referenced by:
+    TABLE "dw.fact_sales" CONSTRAINT "fact_sales_profile_key_fkey" FOREIGN KEY (profile_key) REFERENCES dw.dim_property_profile(profile_key)
+
+                             Table "dw.fact_sales"
+    Column     |  Type   | Collation | Nullable |           Default
+---------------+---------+-----------+----------+------------------------------
+ sale_key      | bigint  |           | not null | generated always as identity
+ source_row    | bigint  |           | not null |
+ property_id   | text    |           | not null |
+ date_key      | bigint  |           | not null |
+ location_key  | bigint  |           | not null |
+ profile_key   | bigint  |           | not null |
+ price         | numeric |           | not null |
+ sqft_living   | integer |           | not null |
+ sqft_lot      | integer |           | not null |
+ sqft_above    | integer |           | not null |
+ sqft_basement | integer |           | not null |
+ lat           | numeric |           | not null |
+ longitude     | numeric |           | not null |
+ sqft_living15 | integer |           | not null |
+ sqft_lot15    | integer |           | not null |
+ price_outlier | boolean |           | not null |
+Indexes:
+    "fact_sales_pkey" PRIMARY KEY, btree (sale_key)
+    "fact_sales_date_idx" btree (date_key)
+    "fact_sales_location_idx" btree (location_key)
+    "fact_sales_profile_idx" btree (profile_key)
+    "fact_sales_source_row_key" UNIQUE CONSTRAINT, btree (source_row)
+Check constraints:
+    "fact_sales_price_check" CHECK (price > 0::numeric)
+    "fact_sales_sqft_living_check" CHECK (sqft_living > 0)
+Foreign-key constraints:
+    "fact_sales_date_key_fkey" FOREIGN KEY (date_key) REFERENCES dw.dim_date(date_key)
+    "fact_sales_location_key_fkey" FOREIGN KEY (location_key) REFERENCES dw.dim_location(location_key)
+    "fact_sales_profile_key_fkey" FOREIGN KEY (profile_key) REFERENCES dw.dim_property_profile(profile_key)
+
+                               View "dw.v_sales_detail"
+      Column      |  Type   | Collation | Nullable | Default | Storage  | Description
+------------------+---------+-----------+----------+---------+----------+-------------
+ sale_key         | bigint  |           |          |         | plain    |
+ source_row       | bigint  |           |          |         | plain    |
+ property_id      | text    |           |          |         | extended |
+ date_key         | bigint  |           |          |         | plain    |
+ location_key     | bigint  |           |          |         | plain    |
+ profile_key      | bigint  |           |          |         | plain    |
+ price            | numeric |           |          |         | main     |
+ sqft_living      | integer |           |          |         | plain    |
+ sqft_lot         | integer |           |          |         | plain    |
+ sqft_above       | integer |           |          |         | plain    |
+ sqft_basement    | integer |           |          |         | plain    |
+ lat              | numeric |           |          |         | main     |
+ longitude        | numeric |           |          |         | main     |
+ sqft_living15    | integer |           |          |         | plain    |
+ sqft_lot15       | integer |           |          |         | plain    |
+ price_outlier    | boolean |           |          |         | plain    |
+ sale_date        | date    |           |          |         | plain    |
+ calendar_year    | integer |           |          |         | plain    |
+ month_number     | integer |           |          |         | plain    |
+ sale_month       | date    |           |          |         | plain    |
+ zipcode          | text    |           |          |         | extended |
+ bedrooms         | integer |           |          |         | plain    |
+ bathrooms        | numeric |           |          |         | main     |
+ floors           | numeric |           |          |         | main     |
+ waterfront       | integer |           |          |         | plain    |
+ view_rating      | integer |           |          |         | plain    |
+ condition_rating | integer |           |          |         | plain    |
+ grade            | integer |           |          |         | plain    |
+ yr_built         | integer |           |          |         | plain    |
+ yr_renovated     | integer |           |          |         | plain    |
+ price_per_sqft   | numeric |           |          |         | main     |
+View definition:
+ SELECT f.sale_key,
+    f.source_row,
+    f.property_id,
+    f.date_key,
+    f.location_key,
+    f.profile_key,
+    f.price,
+    f.sqft_living,
+    f.sqft_lot,
+    f.sqft_above,
+    f.sqft_basement,
+    f.lat,
+    f.longitude,
+    f.sqft_living15,
+    f.sqft_lot15,
+    f.price_outlier,
+    d.sale_date,
+    y.calendar_year,
+    m.month_number,
+    date_trunc('month'::text, d.sale_date::timestamp with time zone)::date AS sale_month,
+    l.zipcode,
+    p.bedrooms,
+    p.bathrooms,
+    p.floors,
+    p.waterfront,
+    p.view_rating,
+    p.condition_rating,
+    p.grade,
+    p.yr_built,
+    p.yr_renovated,
+    f.price / NULLIF(f.sqft_living, 0)::numeric AS price_per_sqft
+   FROM dw.fact_sales f
+     JOIN dw.dim_date d USING (date_key)
+     JOIN dw.dim_month m USING (month_key)
+     JOIN dw.dim_year y USING (year_key)
+     JOIN dw.dim_location l USING (location_key)
+     JOIN dw.dim_property_profile p USING (profile_key);
+
+               List of materialized views
+ Schema |     Name      |       Type        |   Owner
+--------+---------------+-------------------+------------
+ dw     | mv_sales_cube | materialized view | knime_user
+(1 row)
+
+
+exit_status=0

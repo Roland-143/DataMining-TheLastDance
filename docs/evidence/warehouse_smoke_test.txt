@@ -1,0 +1,12 @@
+BEGIN
+CALL
+INSERT 0 3
+INSERT 0 2
+INSERT 0 1
+CALL
+CALL
+psql:tests/smoke_test.sql:24: NOTICE:  smoke test passed
+DO
+ROLLBACK
+
+exit_status=0
