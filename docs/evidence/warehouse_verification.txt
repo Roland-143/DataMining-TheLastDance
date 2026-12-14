@@ -1,0 +1,86 @@
+WITH counts AS (
+    SELECT (SELECT COUNT(*) FROM staging.house_sales_raw) AS rows_read,
+           (SELECT COUNT(*) FROM staging.house_sales_clean) AS rows_accepted,
+           (SELECT COUNT(*) FROM staging.house_sales_rejected) AS rows_rejected,
+           (SELECT COUNT(*) FROM dw.fact_sales) AS rows_loaded,
+           (SELECT COUNT(*) FROM staging.house_sales_clean JOIN staging.house_sales_rejected USING (source_row)) AS overlap
+)
+SELECT *, rows_read = rows_loaded + rows_rejected
+          AND rows_accepted = rows_loaded AND overlap = 0 AND rows_read > 0 AS passes
+FROM counts;
+ rows_read | rows_accepted | rows_rejected | rows_loaded | overlap | passes
+-----------+---------------+---------------+-------------+---------+--------
+     21613 |         21595 |            18 |       21595 |       0 | t
+(1 row)
+
+SELECT COUNT(*) - COUNT(DISTINCT source_row) AS duplicate_fact_rows FROM dw.fact_sales;
+ duplicate_fact_rows
+---------------------
+                   0
+(1 row)
+
+SELECT (SELECT COUNT(*) FROM dw.fact_sales) = sale_count AS cube_count_matches,
+       (SELECT SUM(price) FROM dw.fact_sales) = total_price AS cube_sum_matches
+FROM dw.mv_sales_cube WHERE grouping_mask = 7;
+ cube_count_matches | cube_sum_matches
+--------------------+------------------
+ t                  | t
+(1 row)
+
+SELECT COUNT(*) AS unmatched_facts
+FROM dw.fact_sales f LEFT JOIN staging.house_sales_clean c USING (source_row)
+WHERE c.source_row IS NULL OR c.price <> f.price;
+ unmatched_facts
+-----------------
+               0
+(1 row)
+
+SELECT now() AS verified_at, current_database(), current_user, version();
+          verified_at          | current_database | current_user |                                                                    version
+-------------------------------+------------------+--------------+------------------------------------------------------------------------------------------------------------------------------------------------
+ 2026-12-14 11:18:42.115242-06 | housing          | knime_user   | PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on aarch64-unknown-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+(1 row)
+
+SELECT (SELECT COUNT(*) FROM dw.fact_sales) AS fact_count, (SELECT COUNT(*) FROM dw.v_sales_detail) AS detail_count, (SELECT SUM(price) FROM dw.fact_sales) AS price_total;
+ fact_count | detail_count | price_total
+------------+--------------+-------------
+      21595 |        21595 | 11663511202
+(1 row)
+
+SELECT 'year' AS dimension, COUNT(*) AS row_count FROM dw.dim_year UNION ALL SELECT 'month', COUNT(*) FROM dw.dim_month UNION ALL SELECT 'date', COUNT(*) FROM dw.dim_date UNION ALL SELECT 'location', COUNT(*) FROM dw.dim_location UNION ALL SELECT 'profile', COUNT(*) FROM dw.dim_property_profile;
+ dimension | row_count
+-----------+-----------
+ year      |         2
+ month     |        13
+ date      |       372
+ location  |        70
+ profile   |     11539
+(5 rows)
+
+SELECT COUNT(*) AS orphan_facts FROM dw.fact_sales f LEFT JOIN dw.dim_date d USING (date_key) LEFT JOIN dw.dim_location l USING (location_key) LEFT JOIN dw.dim_property_profile p USING (profile_key) WHERE d.date_key IS NULL OR l.location_key IS NULL OR p.profile_key IS NULL;
+ orphan_facts
+--------------
+            0
+(1 row)
+
+SELECT grouping_mask, COUNT(*) AS cube_rows, SUM(sale_count) AS sales, SUM(total_price) AS price_total FROM dw.mv_sales_cube GROUP BY grouping_mask ORDER BY grouping_mask;
+ grouping_mask | cube_rows | sales | price_total
+---------------+-----------+-------+-------------
+             0 |       906 | 21595 | 11663511202
+             1 |       140 | 21595 | 11663511202
+             2 |        23 | 21595 | 11663511202
+             3 |         2 | 21595 | 11663511202
+             4 |       496 | 21595 | 11663511202
+             5 |        70 | 21595 | 11663511202
+             6 |        12 | 21595 | 11663511202
+             7 |         1 | 21595 | 11663511202
+(8 rows)
+
+SELECT * FROM dw.mv_sales_cube WHERE grouping_mask = 7;
+ calendar_year | zipcode | grade | grouping_mask | sale_count | total_price | total_living_area |      avg_price      | weighted_price_per_sqft
+---------------+---------+-------+---------------+------------+-------------+-------------------+---------------------+-------------------------
+               |         |       |             7 |      21595 | 11663511202 |          44907423 | 540102.394165316045 |    259.7234582354013055
+(1 row)
+
+
+exit_status=0
