@@ -1,0 +1,3 @@
+  21596 data/processed/house_sales_clean.csv
+  21596 data/processed/warehouse_sales_detail.csv
+  43192 total
